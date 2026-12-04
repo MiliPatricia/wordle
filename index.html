@@ -36,6 +36,8 @@
       min-height: 100dvh;
       overflow-x: hidden;
       transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
     /* Плитки игрового поля с динамическим масштабированием под 4–12 букв */
     .wordle-tile {
       aspect-ratio: 1 / 1;
@@ -109,7 +111,7 @@
     .kb-row {
       display: flex;
       justify-content: center;
-      gap: 4px;
+      gap: 3px;
       width: 100%;
     }
     @media (min-width: 480px) {
@@ -122,7 +124,7 @@
       height: 46px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -141,7 +143,7 @@
     }
     .kb-btn-wide {
       flex: 1.55 1 0;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
 
     /* Конфетти-частицы при победе */
@@ -281,7 +283,7 @@
 
         <!-- Мини-памятка по цветам -->
         <div class="mt-6 pt-5 border-t border-slate-200/80 dark:border-slate-800 space-y-2 text-xs text-slate-600 dark:text-slate-400">
-          <div class="font-bold text-slate-700 dark:text-slate-300">Как работают цвета:</div>
+          <div class="font-bold text-slate-700 dark:text-slate-300">Как работают цвета (буква Ё = Е):</div>
           <div class="flex items-center gap-2.5">
             <span class="w-6 h-6 rounded-md bg-emerald-500 text-white font-extrabold flex items-center justify-center shrink-0">К</span>
             <span>Буква есть в слове и стоит на правильном месте</span>
@@ -307,7 +309,7 @@
           </div>
           <div>
             <h2 id="setup-title" class="text-lg sm:text-xl font-extrabold">Загадать слово другу</h2>
-            <p id="setup-subtitle" class="text-xs text-slate-500 dark:text-slate-400">От 4 до 12 русских букв</p>
+            <p id="setup-subtitle" class="text-xs text-slate-500 dark:text-slate-400">От 4 до 12 русских букв (буква Ё учитывается как Е)</p>
           </div>
         </div>
 
@@ -331,6 +333,7 @@
                 placeholder="Например: КОСМОНАВТ"
                 autocomplete="off"
                 autocorrect="off"
+                autocapitalize="characters"
                 spellcheck="false"
                 oninput="updateWordLengthBadge()"
                 class="w-full pl-4 pr-12 py-3.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-base font-bold tracking-wider uppercase focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
@@ -352,6 +355,9 @@
                 </svg>
               </button>
             </div>
+            <p class="text-[11px] text-slate-400 dark:text-slate-500">
+              Буква «Ё» автоматически приводится к «Е» при проверке.
+            </p>
           </div>
 
           <!-- Опциональная подсказка -->
@@ -362,8 +368,8 @@
             <input
               id="input-secret-hint"
               type="text"
-              maxlength="80"
-              placeholder="Например: Огромное водное пространство"
+              maxlength="100"
+              placeholder="Например: Человек, летающий в космос"
               autocomplete="off"
               class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
             />
@@ -378,30 +384,37 @@
             type="submit"
             class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-base shadow-lg shadow-emerald-600/20 transition-all active:scale-[0.98]"
           >
-            Создать ссылку
+            Сгенерировать ссылку
           </button>
         </form>
 
         <!-- Блок готовой ссылки (для режима «По ссылке») -->
         <div id="share-link-box" class="hidden mt-5 pt-5 border-t border-slate-200 dark:border-slate-800 space-y-3 animate-screen">
           <div class="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-            <span>✅</span> Ссылка готова! Отправь её другу:
+            <span>✅</span> Ссылка готова! Скопируй или отправь другу:
           </div>
 
-          <div
-            id="generated-link-display"
-            class="p-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-mono break-all select-all text-slate-700 dark:text-slate-300"
-          ></div>
+          <!-- Поле readonly для гарантированного отображения и ручного выделения на iOS -->
+          <input
+            id="generated-link-input"
+            type="text"
+            readonly
+            onclick="selectGeneratedLinkInput()"
+            onfocus="selectGeneratedLinkInput()"
+            aria-label="Сгенерированная ссылка для друга"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-emerald-500/50 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 select-all"
+          />
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div id="share-buttons-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
               onclick="copyShareLink()"
               class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.98]"
             >
-              📋 Скопировать ссылку
+              📋 Скопировать
             </button>
             <button
+              id="btn-native-share"
               type="button"
               onclick="nativeShareLink()"
               class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.98]"
@@ -527,7 +540,7 @@
   <!-- Всплывающее уведомление (Toast) -->
   <div
     id="toast"
-    class="fixed top-14 left-1/2 -translate-x-1/2 -translate-y-3 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-bold shadow-xl whitespace-nowrap"
+    class="fixed top-14 left-1/2 -translate-x-1/2 -translate-y-3 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-bold shadow-xl max-w-[92vw] text-center"
   >
     <span id="toast-message">Скопировано!</span>
   </div>
@@ -538,13 +551,13 @@
     // =========================================================================
     // КАК ДОБАВИТЬ СВОИ СЛОВА:
     // Просто добавь новую строчку по образцу: { word: 'СЛОВО', hint: 'Твоя подсказка' },
-    // Слово может быть длиной от 4 до 12 русских букв.
+    // Слово может быть длиной от 4 до 12 русских букв (буква Ё автоматически приводится к Е).
     const CUSTOM_DICTIONARY = [
+      // Слова на 4–7 букв
       { word: 'ОКЕАН', hint: 'Огромное водное пространство между материками' },
       { word: 'КОСМОС', hint: 'Бесконечное пространство со звёздами и планетами' },
       { word: 'РАДУГА', hint: 'Разноцветная дуга в небе после дождя' },
       { word: 'ПИНГВИН', hint: 'Нелетающая морская птица в чёрно-белом «фраке»' },
-      { word: 'АПЕЛЬСИН', hint: 'Оранжевый сладкий сочный цитрус' },
       { word: 'ЛИМОН', hint: 'Кислый жёлтый цитрус для чая' },
       { word: 'ГИТАРА', hint: 'Популярный струнный музыкальный инструмент' },
       { word: 'ВУЛКАН', hint: 'Огненная гора, извергающая лаву' },
@@ -583,9 +596,7 @@
       { word: 'УЛЫБКА', hint: 'Выражение лица, показывающее радость' },
       { word: 'МЕЧТА', hint: 'Заветное желание, к которому стремится человек' },
       { word: 'ГОРОД', hint: 'Крупный населённый пункт с улицами и домами' },
-      { word: 'УЛИЦА', hint: 'Пространство между рядами домов для прохода и проезда' },
       { word: 'ПАРК', hint: 'Озеленённая территория для прогулок и отдыха' },
-      { word: 'АЛЛЕЯ', hint: 'Дорожка в парке, обсаженная по бокам деревьями' },
       { word: 'ЦВЕТОК', hint: 'Растение с яркими лепестками и ароматом' },
       { word: 'КАКТУС', hint: 'Колючее растение, запасающее воду в стебле' },
       { word: 'ПАЛЬМА', hint: 'Южное дерево с веерными или перистыми листьями' },
@@ -597,10 +608,11 @@
       { word: 'АКУЛА', hint: 'Крупная хищная рыба с острыми зубами' },
       { word: 'КОЛИБРИ', hint: 'Крошечная птичка, умеющая летать задом наперёд' },
       { word: 'СОВА', hint: 'Ночная хищная птица с большими глазами' },
-      { word: 'ВОРОН', hint: 'Крупная чёрная птица, символ мудрости' },
       { word: 'МЕДВЕДЬ', hint: 'Крупный лесной зверь, любящий мёд и ягоды' },
       { word: 'ЛИСИЦА', hint: 'Рыжая хищница с пушистым хвостом' },
-      // Длинные слова (8–11 букв) для примера
+
+      // Длинные слова (8–11 букв)
+      { word: 'АПЕЛЬСИН', hint: 'Оранжевый сладкий сочный цитрус' },
       { word: 'ГОРИЗОНТ', hint: 'Воображаемая линия, где небо сходится с землёй' },
       { word: 'ТЕЛЕСКОП', hint: 'Оптический прибор для наблюдения за звёздами' },
       { word: 'ЛАБИРИНТ', hint: 'Запутанная сеть дорожек и тупиков' },
@@ -613,7 +625,7 @@
       { word: 'ПРИКЛЮЧЕНИЕ', hint: 'Захватывающее событие или опасное путешествие' },
       { word: 'БИБЛИОТЕКА', hint: 'Хранилище книг и читальный зал' },
       { word: 'ЭЛЕКТРИЧКА', hint: 'Пригородный пассажирский электропоезд' },
-    ].filter((item) => item.word.length >= 4 && item.word.length <= 12);
+    ];
 
     // =========================================================================
     // 2. КОНСТАНТЫ И СОСТОЯНИЕ ИГРЫ
@@ -621,6 +633,20 @@
     const MAX_ATTEMPTS = 6;
     const MIN_WORD_LEN = 4;
     const MAX_WORD_LEN = 12;
+
+    // Регулярные выражения для валидации кириллицы
+    const CYRILLIC_WORD_REGEX = /^[А-ЯЁ]{4,12}$/;
+    const CYRILLIC_CHAR_REGEX = /^[А-ЯЁ]$/;
+
+    // Раскладка русской клавиатуры ЙЦУКЕН (Ё автоматически приводится к Е)
+    const KEYBOARD_LAYOUT = [
+      ['Й', 'Ц', 'У', 'К', 'Е', 'Н', 'Г', 'Ш', 'Щ', 'З', 'Х', 'Ъ'],
+      ['Ф', 'Ы', 'В', 'А', 'П', 'Р', 'О', 'Л', 'Д', 'Ж', 'Э'],
+      ['ENTER', 'Я', 'Ч', 'С', 'М', 'И', 'Т', 'Ь', 'Б', 'Ю', 'BACKSPACE'],
+    ];
+
+    let setupMode = 'link'; // 'link' | 'local'
+    let pendingLocalChallenge = null;
     let lastGeneratedUrl = '';
 
     let state = {
@@ -638,47 +664,77 @@
       modeLabel: 'Случайное слово',
     };
 
+    /**
+     * Нормализует русское слово: убирает пробелы, переводит в верхний регистр и заменяет Ё на Е.
+     */
+    function normalizeRussianWord(raw) {
+      return String(raw || '')
+        .trim()
+        .toUpperCase()
+        .replace(/Ё/g, 'Е');
+    }
+
     // =========================================================================
-    // 3. КОДИРОВАНИЕ И ДЕКОДИРОВАНИЕ В URL-ХЭШ (#w=...)
+    // 3. БЕЗОПАСНОЕ UTF-8 КОДИРОВАНИЕ И ДЕКОДИРОВАНИЕ В URL-ХЭШ (#w=...)
     // =========================================================================
     /**
-     * Кодирует объект { w, h } в компактный URL-safe Base64 с поддержкой UTF-8 (кириллицы).
+     * Кодирует объект { w, h } в компактный URL-safe Base64 с полной поддержкой UTF-8 (кириллицы и эмодзи).
+     * Использует TextEncoder + Uint8Array, а при отсутствии TextEncoder — запасной путь через encodeURIComponent.
      */
     function encodeChallengeToHash(word, hint) {
       const payload = hint ? { w: word, h: hint } : { w: word };
       const jsonStr = JSON.stringify(payload);
-      const bytes = new TextEncoder().encode(jsonStr);
-      let binary = '';
-      for (let i = 0; i < bytes.length; i++) {
-        binary += String.fromCharCode(bytes[i]);
+      let base64 = '';
+
+      if (typeof TextEncoder !== 'undefined') {
+        const bytes = new TextEncoder().encode(jsonStr);
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          const chunk = bytes.subarray(i, i + chunkSize);
+          binary += String.fromCharCode.apply(null, chunk);
+        }
+        base64 = btoa(binary);
+      } else {
+        // Запасной вариант для старых браузеров
+        base64 = btoa(unescape(encodeURIComponent(jsonStr)));
       }
-      return btoa(binary)
+
+      return base64
         .replace(/\+/g, '-')
         .replace(/\//g, '_')
         .replace(/=+$/, '');
     }
 
     /**
-     * Декодирует строку из #w=... обратно в { word, hint }.
+     * Декодирует строку из #w=... обратно в { word, hint } с поддержкой UTF-8.
      */
     function decodeChallengeFromHash(encodedStr) {
       let base64 = encodedStr.replace(/-/g, '+').replace(/_/g, '/');
       while (base64.length % 4 !== 0) {
         base64 += '=';
       }
+
       const binary = atob(base64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
+      let jsonStr = '';
+
+      if (typeof TextDecoder !== 'undefined') {
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        jsonStr = new TextDecoder('utf-8').decode(bytes);
+      } else {
+        jsonStr = decodeURIComponent(escape(binary));
       }
-      const jsonStr = new TextDecoder().decode(bytes);
+
       const data = JSON.parse(jsonStr);
 
       if (!data || typeof data.w !== 'string') {
         throw new Error('Некорректный формат ссылки');
       }
 
-      const cleanWord = data.w.trim().toUpperCase();
+      const cleanWord = normalizeRussianWord(data.w);
       if (
         cleanWord.length < MIN_WORD_LEN ||
         cleanWord.length > MAX_WORD_LEN ||
@@ -697,7 +753,10 @@
     // 4. УПРАВЛЕНИЕ ТЕМОЙ, ЭКРАНАМИ И УВЕДОМЛЕНИЯМИ
     // =========================================================================
     function initTheme() {
-      const saved = localStorage.getItem('wordle_theme');
+      let saved = null;
+      try {
+        saved = localStorage.getItem('wordle_theme');
+      } catch (e) {}
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       const isDark = saved ? saved === 'dark' : prefersDark;
       applyTheme(isDark);
@@ -766,35 +825,65 @@
       toastTimeout = setTimeout(() => {
         toast.classList.remove('opacity-100', 'translate-y-0');
         toast.classList.add('opacity-0', '-translate-y-3');
-      }, 2200);
+      }, 2400);
     }
 
-    function copyTextFallback(text, successMessage) {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      textarea.setSelectionRange(0, 99999);
+    /**
+     * Надёжное копирование текста в буфер обмена для iOS Safari и современных браузеров.
+     * Сначала пробует navigator.clipboard.writeText, а при отказе iOS — фолбэк через textarea с contentEditable.
+     */
+    function copyTextReliable(text, successMessage, onFallbackNeeded) {
+      const runLegacyIosCopy = () => {
+        let ok = false;
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.contentEditable = 'true';
+        textarea.readOnly = false;
+        textarea.style.position = 'fixed';
+        textarea.style.top = '0';
+        textarea.style.left = '0';
+        textarea.style.width = '2em';
+        textarea.style.height = '2em';
+        textarea.style.padding = '0';
+        textarea.style.border = 'none';
+        textarea.style.outline = 'none';
+        textarea.style.boxShadow = 'none';
+        textarea.style.background = 'transparent';
+        textarea.style.fontSize = '16px'; // предотвращает автозум Safari
+        document.body.appendChild(textarea);
 
-      let ok = false;
-      try {
-        ok = document.execCommand('copy');
-      } catch (e) {
-        ok = false;
-      }
-      document.body.removeChild(textarea);
+        try {
+          textarea.focus();
+          textarea.select();
+          textarea.setSelectionRange(0, 999999);
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
 
-      if (ok) {
-        showToast(successMessage);
-      } else if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text)
-          .then(() => showToast(successMessage))
-          .catch(() => showToast('Не удалось скопировать'));
+        document.body.removeChild(textarea);
+
+        if (ok) {
+          showToast(successMessage);
+        } else {
+          if (typeof onFallbackNeeded === 'function') {
+            onFallbackNeeded();
+          }
+          showToast('Нажми «Скопировать» во всплывающем меню');
+        }
+      };
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+        navigator.clipboard
+          .writeText(text)
+          .then(() => {
+            showToast(successMessage);
+          })
+          .catch(() => {
+            runLegacyIosCopy();
+          });
       } else {
-        showToast('Скопируй вручную');
+        runLegacyIosCopy();
       }
     }
 
@@ -812,6 +901,7 @@
       document.getElementById('icon-eye-closed').classList.add('hidden');
       document.getElementById('setup-error').classList.add('hidden');
       document.getElementById('share-link-box').classList.add('hidden');
+      document.getElementById('generated-link-input').value = '';
       updateWordLengthBadge();
 
       const iconEl = document.getElementById('setup-icon');
@@ -823,7 +913,7 @@
         iconEl.textContent = '🔗';
         titleEl.textContent = 'Загадать слово другу';
         subEl.textContent = 'Слово зашифруется в ссылку — можно отправить в любой чат';
-        btnSubmit.textContent = 'Создать ссылку';
+        btnSubmit.textContent = 'Сгенерировать ссылку';
       } else {
         iconEl.textContent = '📱';
         titleEl.textContent = 'На одном устройстве';
@@ -872,59 +962,113 @@
       }
     }
 
+    function selectGeneratedLinkInput() {
+      const inputEl = document.getElementById('generated-link-input');
+      if (!inputEl || !inputEl.value) return;
+      try {
+        inputEl.focus();
+        inputEl.select();
+        inputEl.setSelectionRange(0, inputEl.value.length);
+      } catch (e) {}
+    }
+
     function handleSetupSubmit(event) {
       event.preventDefault();
       const errBox = document.getElementById('setup-error');
       errBox.classList.add('hidden');
 
-      const word = document.getElementById('input-secret-word').value.trim().toUpperCase();
+      const rawWord = document.getElementById('input-secret-word').value.trim().toUpperCase();
       const hint = document.getElementById('input-secret-hint').value.trim();
 
-      if (word.length < MIN_WORD_LEN || word.length > MAX_WORD_LEN) {
+      if (rawWord.length < MIN_WORD_LEN || rawWord.length > MAX_WORD_LEN) {
         errBox.textContent = `Слово должно содержать от ${MIN_WORD_LEN} до ${MAX_WORD_LEN} русских букв.`;
         errBox.classList.remove('hidden');
         return;
       }
 
-      if (!CYRILLIC_WORD_REGEX.test(word)) {
+      if (!CYRILLIC_WORD_REGEX.test(rawWord)) {
         errBox.textContent = 'Используй только русские буквы (А–Я, Ё) без пробелов, цифр и дефисов.';
         errBox.classList.remove('hidden');
         return;
       }
 
+      // Приводим Ё к Е для единого стандарта
+      const hadYo = rawWord.includes('Ё');
+      const normalizedWord = normalizeRussianWord(rawWord);
+
       if (setupMode === 'local') {
-        pendingLocalChallenge = { word, hint };
-        document.getElementById('handoff-length').textContent = `${word.length} ${pluralizeLetters(word.length)}`;
+        pendingLocalChallenge = { word: normalizedWord, hint };
+        document.getElementById('handoff-length').textContent = `${normalizedWord.length} ${pluralizeLetters(normalizedWord.length)}`;
+        if (hadYo) {
+          showToast('Буква Ё заменена на Е');
+        }
         switchScreen('handoff');
       } else {
         try {
-          const hash = encodeChallengeToHash(word, hint);
+          const hash = encodeChallengeToHash(normalizedWord, hint);
           const baseUrl = window.location.href.split('#')[0];
           lastGeneratedUrl = `${baseUrl}#w=${hash}`;
 
-          document.getElementById('generated-link-display').textContent = lastGeneratedUrl;
-          document.getElementById('share-link-box').classList.remove('hidden');
-          showToast('Ссылка создана!');
+          const shareBox = document.getElementById('share-link-box');
+          const linkInput = document.getElementById('generated-link-input');
+          const shareBtn = document.getElementById('btn-native-share');
+          const btnGrid = document.getElementById('share-buttons-grid');
+
+          // Скрываем кнопку «Поделиться», если Web Share API не поддерживается в браузере
+          if (typeof navigator.share === 'function') {
+            shareBtn.classList.remove('hidden');
+            btnGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+          } else {
+            shareBtn.classList.add('hidden');
+            btnGrid.className = 'grid grid-cols-1 gap-2.5';
+          }
+
+          linkInput.value = lastGeneratedUrl;
+          shareBox.classList.remove('hidden');
+
+          // Выделяем текст в поле ссылки и прокручиваем к нему на мобильных экранах
+          setTimeout(() => {
+            selectGeneratedLinkInput();
+            shareBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 50);
+
+          showToast(hadYo ? 'Ссылка создана! (Ё заменена на Е)' : 'Ссылка создана!');
         } catch (err) {
-          errBox.textContent = 'Не удалось сформировать ссылку. Попробуй ещё раз.';
+          errBox.textContent = `Не удалось создать ссылку: ${err && err.message ? err.message : 'неизвестная ошибка'}`;
           errBox.classList.remove('hidden');
+          showToast('Ошибка при создании ссылки');
         }
       }
     }
 
     function copyShareLink() {
-      if (!lastGeneratedUrl) return;
-      copyTextFallback(lastGeneratedUrl, 'Ссылка скопирована!');
+      if (!lastGeneratedUrl) {
+        showToast('Сначала сгенерируй ссылку');
+        return;
+      }
+      copyTextReliable(lastGeneratedUrl, 'Ссылка скопирована!', () => {
+        selectGeneratedLinkInput();
+      });
     }
 
     function nativeShareLink() {
-      if (!lastGeneratedUrl) return;
-      if (navigator.share) {
-        navigator.share({
-          title: 'Вордли с друзьями',
-          text: 'Угадай слово, которое я загадал в Вордли!',
-          url: lastGeneratedUrl,
-        }).catch(() => {});
+      if (!lastGeneratedUrl) {
+        showToast('Сначала сгенерируй ссылку');
+        return;
+      }
+      if (typeof navigator.share === 'function') {
+        navigator
+          .share({
+            title: 'Вордли с друзьями',
+            text: 'Угадай слово, которое я загадал в Вордли!',
+            url: lastGeneratedUrl,
+          })
+          .catch((err) => {
+            // Если пользователь не отменил диалог вручную, а произошла ошибка — копируем ссылку
+            if (err && err.name !== 'AbortError') {
+              copyShareLink();
+            }
+          });
       } else {
         copyShareLink();
       }
@@ -939,12 +1083,16 @@
     // 6. ИГРОВОЙ ПРОЦЕСС И ЛОГИКА WORDLE
     // =========================================================================
     function startRandomGame() {
-      const randomItem = CUSTOM_DICTIONARY[Math.floor(Math.random() * CUSTOM_DICTIONARY.length)];
-      startGame(randomItem.word.toUpperCase(), randomItem.hint || '', 'Случайное слово');
+      const validWords = CUSTOM_DICTIONARY.filter((item) => {
+        const clean = normalizeRussianWord(item.word);
+        return clean.length >= MIN_WORD_LEN && clean.length <= MAX_WORD_LEN && CYRILLIC_WORD_REGEX.test(clean);
+      });
+      const randomItem = validWords[Math.floor(Math.random() * validWords.length)];
+      startGame(randomItem.word, randomItem.hint || '', 'Случайное слово');
     }
 
     function startGame(targetWord, hint, modeLabel) {
-      const cleanWord = targetWord.trim().toUpperCase();
+      const cleanWord = normalizeRussianWord(targetWord);
       const len = cleanWord.length;
 
       state = {
@@ -1050,7 +1198,7 @@
           btn.type = 'button';
           btn.id = `kb-key-${key}`;
 
-          let baseClass =
+          const baseClass =
             'kb-btn bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 border border-slate-300/60 dark:border-slate-700/70';
 
           if (key === 'ENTER') {
@@ -1074,9 +1222,13 @@
       });
     }
 
-    function inputLetter(letter) {
+    function inputLetter(rawLetter) {
       if (state.screen !== 'game' || state.gameOver || state.isAnimating) return;
       if (state.currentCol >= state.wordLength) return;
+
+      // Приводим Ё к Е при вводе с физической клавиатуры
+      const letter = normalizeRussianWord(rawLetter);
+      if (!CYRILLIC_CHAR_REGEX.test(letter)) return;
 
       state.board[state.currentRow][state.currentCol] = letter;
       const tile = document.getElementById(`tile-${state.currentRow}-${state.currentCol}`);
@@ -1110,7 +1262,7 @@
     }
 
     /**
-     * Алгоритм оценки попытки с корректным подсчётом повторяющихся букв (как в оригинальном Wordle).
+     * Алгоритм оценки попытки с корректным подсчётом повторяющихся букв (зелёный -> жёлтый -> серый).
      */
     function evaluateGuess(guessChars, targetChars) {
       const len = targetChars.length;
@@ -1157,7 +1309,7 @@
       state.isAnimating = true;
 
       const rowIndex = state.currentRow;
-      const flipDelay = 130;
+      const flipDelay = 120;
 
       // Поочерёдный переворот плиток в строке
       evaluation.forEach((status, colIndex) => {
@@ -1244,7 +1396,7 @@
         const tile = document.getElementById(`tile-${rowIndex}-${c}`);
         setTimeout(() => {
           tile.classList.add('tile-win');
-        }, c * 75);
+        }, c * 70);
       }
     }
 
@@ -1293,12 +1445,11 @@
     }
 
     function shareEmojiResult() {
-      const attemptsDisplay = state.evaluations[state.evaluations.length - 1]?.every((s) => s === 'correct')
-        ? `${state.evaluations.length}/${MAX_ATTEMPTS}`
-        : `X/${MAX_ATTEMPTS}`;
+      const isWon = state.evaluations[state.evaluations.length - 1]?.every((s) => s === 'correct');
+      const attemptsDisplay = isWon ? `${state.evaluations.length}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
+      const shareText = `Вордли с друзьями (${state.wordLength} ${pluralizeLetters(state.wordLength)}) ${attemptsDisplay}\n\n${buildEmojiGridText()}`;
 
-      const shareText = `Вордли с друзьями (${state.wordLength} букв) ${attemptsDisplay}\n\n${buildEmojiGridText()}`;
-      copyTextFallback(shareText, 'Результат скопирован в буфер!');
+      copyTextReliable(shareText, 'Результат скопирован в буфер!');
     }
 
     function triggerConfetti() {
