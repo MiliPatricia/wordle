@@ -36,18 +36,18 @@
       min-height: 100dvh;
       overflow-x: hidden;
       transition: background-color 0.25s ease, color 0.25s ease;
-    }
-
-    /* Плитки игрового поля */
+    /* Плитки игрового поля с динамическим масштабированием под 4–12 букв */
     .wordle-tile {
       aspect-ratio: 1 / 1;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
+      font-size: var(--tile-font, clamp(1.05rem, 4.5vw, 1.85rem));
+      line-height: 1;
       text-transform: uppercase;
       user-select: none;
-      border-radius: 12px;
+      border-radius: var(--tile-radius, 12px);
       transition: border-color 0.15s ease, transform 0.15s ease;
       transform-style: preserve-3d;
     }
@@ -221,7 +221,7 @@
       <div class="rounded-3xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-7 shadow-xl shadow-slate-900/5 dark:shadow-black/40">
         <div class="text-center mb-6">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-3">
-            <span>🟩 🟨 ⬛</span> 6 попыток · 4–7 букв
+            <span>🟩 🟨 ⬛</span> 6 попыток · 4–12 букв
           </div>
           <h1 class="text-2xl sm:text-3xl font-black tracking-tight">Угадай слово с 6 попыток</h1>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-sm mx-auto">
@@ -307,7 +307,7 @@
           </div>
           <div>
             <h2 id="setup-title" class="text-lg sm:text-xl font-extrabold">Загадать слово другу</h2>
-            <p id="setup-subtitle" class="text-xs text-slate-500 dark:text-slate-400">От 4 до 7 русских букв</p>
+            <p id="setup-subtitle" class="text-xs text-slate-500 dark:text-slate-400">От 4 до 12 русских букв</p>
           </div>
         </div>
 
@@ -316,7 +316,7 @@
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
               <label for="input-secret-word" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Загаданное слово (4–7 букв)
+                Загаданное слово (4–12 букв)
               </label>
               <span id="word-length-badge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                 0 букв
@@ -327,8 +327,8 @@
               <input
                 id="input-secret-word"
                 type="password"
-                maxlength="7"
-                placeholder="Например: ОКЕАН"
+                maxlength="12"
+                placeholder="Например: КОСМОНАВТ"
                 autocomplete="off"
                 autocorrect="off"
                 spellcheck="false"
@@ -463,7 +463,7 @@
 
       <!-- Сетка плиток (6 строк x N букв) -->
       <div id="board-wrapper" class="w-full flex justify-center my-1">
-        <div id="wordle-grid" class="grid gap-1.5 sm:gap-2 w-full">
+        <div id="wordle-grid" class="grid w-full" style="gap: var(--grid-gap, 6px);">
           <!-- Генерируется через JS -->
         </div>
       </div>
@@ -538,13 +538,13 @@
     // =========================================================================
     // КАК ДОБАВИТЬ СВОИ СЛОВА:
     // Просто добавь новую строчку по образцу: { word: 'СЛОВО', hint: 'Твоя подсказка' },
-    // Слово может быть длиной от 4 до 7 русских букв.
+    // Слово может быть длиной от 4 до 12 русских букв.
     const CUSTOM_DICTIONARY = [
       { word: 'ОКЕАН', hint: 'Огромное водное пространство между материками' },
       { word: 'КОСМОС', hint: 'Бесконечное пространство со звёздами и планетами' },
       { word: 'РАДУГА', hint: 'Разноцветная дуга в небе после дождя' },
       { word: 'ПИНГВИН', hint: 'Нелетающая морская птица в чёрно-белом «фраке»' },
-      { word: 'АПЕЛЬСИН', hint: 'Оранжевый сладкий цитрус (проверь, не длиннее ли 7 букв — замени на Лимон!)' },
+      { word: 'АПЕЛЬСИН', hint: 'Оранжевый сладкий сочный цитрус' },
       { word: 'ЛИМОН', hint: 'Кислый жёлтый цитрус для чая' },
       { word: 'ГИТАРА', hint: 'Популярный струнный музыкальный инструмент' },
       { word: 'ВУЛКАН', hint: 'Огненная гора, извергающая лаву' },
@@ -600,27 +600,27 @@
       { word: 'ВОРОН', hint: 'Крупная чёрная птица, символ мудрости' },
       { word: 'МЕДВЕДЬ', hint: 'Крупный лесной зверь, любящий мёд и ягоды' },
       { word: 'ЛИСИЦА', hint: 'Рыжая хищница с пушистым хвостом' },
-    ].filter((item) => item.word.length >= 4 && item.word.length <= 7);
+      // Длинные слова (8–11 букв) для примера
+      { word: 'ГОРИЗОНТ', hint: 'Воображаемая линия, где небо сходится с землёй' },
+      { word: 'ТЕЛЕСКОП', hint: 'Оптический прибор для наблюдения за звёздами' },
+      { word: 'ЛАБИРИНТ', hint: 'Запутанная сеть дорожек и тупиков' },
+      { word: 'КОСМОНАВТ', hint: 'Человек, совершающий полёт за пределы Земли' },
+      { word: 'ШОКОЛАДКА', hint: 'Сладкая плитка из какао-бобов' },
+      { word: 'КРОКОДИЛ', hint: 'Крупная зелёная рептилия с мощными челюстями' },
+      { word: 'ВЕРТОЛЕТ', hint: 'Летательный аппарат с несущим винтом сверху' },
+      { word: 'ПОДСОЛНУХ', hint: 'Высокий жёлтый цветок, поворачивающийся к солнцу' },
+      { word: 'АТМОСФЕРА', hint: 'Газовая оболочка, окружающая планету' },
+      { word: 'ПРИКЛЮЧЕНИЕ', hint: 'Захватывающее событие или опасное путешествие' },
+      { word: 'БИБЛИОТЕКА', hint: 'Хранилище книг и читальный зал' },
+      { word: 'ЭЛЕКТРИЧКА', hint: 'Пригородный пассажирский электропоезд' },
+    ].filter((item) => item.word.length >= 4 && item.word.length <= 12);
 
     // =========================================================================
     // 2. КОНСТАНТЫ И СОСТОЯНИЕ ИГРЫ
     // =========================================================================
     const MAX_ATTEMPTS = 6;
     const MIN_WORD_LEN = 4;
-    const MAX_WORD_LEN = 7;
-
-    // Раскладка русской клавиатуры ЙЦУКЕН + Ъ, Ё, ⌫, ВВОД
-    const KEYBOARD_LAYOUT = [
-      ['Й', 'Ц', 'У', 'К', 'Е', 'Н', 'Г', 'Ш', 'Щ', 'З', 'Х', 'Ъ'],
-      ['Ф', 'Ы', 'В', 'А', 'П', 'Р', 'О', 'Л', 'Д', 'Ж', 'Э', 'Ё'],
-      ['ENTER', 'Я', 'Ч', 'С', 'М', 'И', 'Т', 'Ь', 'Б', 'Ю', 'BACKSPACE'],
-    ];
-
-    const CYRILLIC_CHAR_REGEX = /^[А-ЯЁ]$/;
-    const CYRILLIC_WORD_REGEX = /^[А-ЯЁ]+$/;
-
-    let setupMode = 'link'; // 'link' | 'local'
-    let pendingLocalChallenge = null;
+    const MAX_WORD_LEN = 12;
     let lastGeneratedUrl = '';
 
     let state = {
@@ -840,11 +840,19 @@
       const len = val.length;
       const badge = document.getElementById('word-length-badge');
       badge.textContent = `${len} ${pluralizeLetters(len)}`;
+
+      if (len >= MIN_WORD_LEN && len <= MAX_WORD_LEN) {
+        badge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+      } else {
+        badge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+      }
     }
 
     function pluralizeLetters(n) {
-      if (n === 1) return 'буква';
-      if (n >= 2 && n <= 4) return 'буквы';
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return 'буква';
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'буквы';
       return 'букв';
     }
 
@@ -982,29 +990,45 @@
     }
 
     /**
-     * Создаёт сетку плиток 6 x wordLength с адаптивной шириной.
+     * Создаёт сетку плиток 6 x wordLength с динамическим масштабированием под 4–12 букв.
      */
     function buildBoardDOM() {
       const grid = document.getElementById('wordle-grid');
       grid.innerHTML = '';
 
-      // Подстраиваем максимальную ширину сетки в зависимости от длины слова (4–7 букв)
+      const len = state.wordLength;
+
+      // Для коротких слов ограничиваем ширину, чтобы плитки не были гигантскими;
+      // для длинных (8–12 букв) используем 100% ширины контейнера без горизонтального скролла
       const maxWidths = {
         4: '270px',
         5: '330px',
         6: '380px',
         7: '430px',
       };
-      grid.style.maxWidth = maxWidths[state.wordLength] || '340px';
-      grid.style.gridTemplateColumns = `repeat(${state.wordLength}, minmax(0, 1fr))`;
+      grid.style.maxWidth = maxWidths[len] || '100%';
+      grid.style.gridTemplateColumns = `repeat(${len}, minmax(0, 1fr))`;
 
-      const fontSizeClass = state.wordLength >= 6 ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl';
+      // Динамически вычисляем отступы, скругление, толщину рамки и размер шрифта
+      const gapPx = len >= 10 ? 3 : len >= 8 ? 4 : 6;
+      const radiusPx = len >= 10 ? 7 : len >= 8 ? 9 : 12;
+      const borderClass = len >= 9 ? 'border' : 'border-2';
+
+      // Формула calc + clamp гарантирует читаемость букв как на iPhone SE (320px), так и на ПК
+      const fontExpr =
+        len <= 5
+          ? 'clamp(1.35rem, 6.2vw, 1.9rem)'
+          : `clamp(0.85rem, calc((min(100vw, 512px) - 36px) / ${len} * 0.56), 1.65rem)`;
+
+      grid.style.setProperty('--grid-gap', `${gapPx}px`);
+      grid.style.setProperty('--tile-radius', `${radiusPx}px`);
+      grid.style.setProperty('--tile-font', fontExpr);
 
       for (let r = 0; r < MAX_ATTEMPTS; r++) {
-        for (let c = 0; c < state.wordLength; c++) {
+        for (let c = 0; c < len; c++) {
           const tile = document.createElement('div');
           tile.id = `tile-${r}-${c}`;
-          tile.className = `wordle-tile ${fontSizeClass} border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-slate-900 dark:text-white`;
+          tile.className = `wordle-tile ${borderClass} border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-slate-900 dark:text-white`;
           grid.appendChild(tile);
         }
       }
